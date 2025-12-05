@@ -1,97 +1,106 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# TripPlannerAI
 
-# Getting Started
+TripPlannerAI is a mobile-first React Native application that leverages Generative AI (ChatGPT API) to create personalized, day-by-day travel itineraries. The application features local data persistence, sophisticated state management, and high-performance UI animations.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Screenshots
 
-## Step 1: Start Metro
+## Screenshots
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+| Home Screen | Result| Details|
+|-------------|------------------|---------------------|
+| ![Home](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.40.43.png>) | ![Results](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.00.png>) | ![Details](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.27.png>)|
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+| WishList | Settings| Dark Mode|
+|------------------|--------------|----------|
+| 
+![WishList](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.14.png>) | ![Settings](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.42.09.png>) | ![Dark Mode](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.39.png>) |
+## Technical Stack
 
-```sh
-# Using npm
-npm start
+- **Framework:** React Native (TypeScript)
+- **AI Engine:** ChatGPT
+- **State Management:** Zustand
+- **Local Database:** WatermelonDB (SQLite)
+- **Navigation:** React Navigation (Native Stack)
+- **Animations:** React Native Reanimated
+- **Graphics & Effects:** React Native Skia (Canvas-based rendering)
+- **UI Components:** Custom components using React Native StyleSheet
+- **Icons:** React Native Vector Icons (MaterialCommunityIcons, Ionicons)
 
-# OR using Yarn
-yarn start
-```
+## Features
 
-## Step 2: Build and run your app
+- **AI Itinerary Generation:** Generates multi-day trips based on destination, budget, group size, and interests using the open ai gpt model.
+- **Offline Persistence:** Saves wishlisted trips and application settings locally using WatermelonDB.
+- **Dynamic Settings:** Allows users to configure API Keys, switch between AI models, and add custom model IDs at runtime.
+- **Theming:** Full Dark/Light mode support handled via Zustand and persisted preferences.
+- **Performance:** Optimized list rendering (FlatList) and Skia-based skeleton loaders for smooth loading states.
+- **Search & Filter:** Local search capability for saved trips and category filtering for itinerary activities.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Project Structure
 
-### Android
+The codebase follows a modular, domain-driven structure located in the `src` directory:
 
-```sh
-# Using npm
+- **src/api.ts:** Handles interaction with the OPEN AI APIand response parsing.
+- **src/components:** Reusable UI components (e.g., SkeletonLoader).
+- **src/data:** Mock data for testing and development.
+- **src/db:** WatermelonDB schema definitions, models (TripModel, SettingsModel), and database initialization.
+- **src/navigation:** Navigation configuration and routing.
+- **src/screens:** Feature-specific screens (Home, Result, Details, Wishlist).
+- **src/store:** Global state management stores (Settings, Theme, Wishlist).
+- **src/theme:** Color palette definitions.
+- **src/types:** TypeScript interfaces for API responses and Navigation props.
+
+## Prerequisites
+
+- Node.js (>= 18)
+- React Native CLI
+- Android Studio (for Android) or Xcode (for iOS)
+- CocoaPods (for iOS)
+- Open AI API Key
+
+## Installation
+
+1. Clone the repository:
+   git clone [repository-url]
+   cd TripPlannerAI
+
+2. Install dependencies:
+   npm install
+
+3. Install iOS dependencies (Mac only):
+   cd ios && pod install && cd ..
+
+## Database Setup
+
+This project uses WatermelonDB with JSI. 
+
+- **Android:** Ensure CMake and NDK are configured in your SDK manager if required by your specific React Native version.
+- **iOS:** WatermelonDB links automatically via CocoaPods.
+
+## Running the Application
+
+**Android:**
 npm run android
 
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+**iOS:**
 npm run ios
 
-# OR using Yarn
-yarn ios
-```
+## Configuration
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### API Key
+The application requires a valid OPAN AI API Key to function.
+1. Launch the app.
+2. Tap the Settings (gear) icon in the header.
+3. Enter your API Key in the "API Configuration" section.
+4. The key is encrypted and stored locally in the device's SQLite database.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+### Testing
+To test the UI without consuming API credits, enter "Test" as the destination in the Home Screen. This will load a pre-defined mock itinerary for Kyoto, Japan.
 
-## Step 3: Modify your app
+## Troubleshooting
 
-Now that you have successfully run the app, let's make changes!
+**Issue: "View config getter callback for component..."**
+This usually occurs if the native dependencies for Reanimated or Skia are not linked correctly.
+- Solution: Rebuild the native app (`npm run android` or `npm run ios`). Cleaning the build folder (`cd android && ./gradlew clean`) may also help.
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+**Issue: Database errors**
+If you modify the schema in `src/db/schema.ts`, ensure you increment the `version` number to trigger a migration or reinstall the app to reset the database.
