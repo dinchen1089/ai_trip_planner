@@ -4,16 +4,13 @@ TripPlannerAI is a mobile-first React Native application that leverages Generati
 
 ## Screenshots
 
-## Screenshots
-
 | Home Screen | Result| Details|
 |-------------|------------------|---------------------|
 | ![Home](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.40.43.png>) | ![Results](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.00.png>) | ![Details](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.27.png>)|
 
-| WishList | Settings| Dark Mode|
-|------------------|--------------|----------|
-| 
-![WishList](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.14.png>) | ![Settings](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.42.09.png>) | ![Dark Mode](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.39.png>) |
+| WishList | Settings | Dark Mode |
+|----------|----------|-----------|
+| ![WishList](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.14.png>) | ![Settings](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.42.09.png>) | ![Dark Mode](<Simulator Screenshot - iPhone 17 Pro - 2025-12-05 at 21.41.39.png>) |
 ## Technical Stack
 
 - **Framework:** React Native (TypeScript)
