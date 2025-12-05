@@ -7,6 +7,8 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { ResultScreen } from '../screens/ResultScreen';
 import { useThemeStore } from '../theme/useThemeStore';
 import type { RootStackParamList } from '../types/types';
+import { ActivityDetailsScreen } from '../screens/ActivityDetailsScreen';
+import { WishlistScreen } from '../screens/WishListScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -28,6 +30,15 @@ export const AppNavigator = () => {
       >
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Result" component={ResultScreen} />
+        <Stack.Screen name="Wishlist" component={WishlistScreen} />
+         <Stack.Screen 
+          name="ActivityDetails"  
+          component={ActivityDetailsScreen} 
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom'
+          }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -17,7 +17,6 @@ const DestinationLocation: React.FC<DestinationProps> = ({ destination, setDesti
         <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.card}>
             <Text style={styles.label}>LOCATION</Text>
             <View style={styles.inputRow}>
-                {/* <Icon name="map-marker" size={20} color={colors.textSecondary} /> */}
                 <EvilIcons name="location" color={colors.textSecondary}  size={20} />
                 <TextInput
                     style={styles.input}

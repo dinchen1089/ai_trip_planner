@@ -1,29 +1,30 @@
 
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  ScrollView, 
-  StyleSheet, 
-  Alert,
-  ActivityIndicator
-} from 'react-native';
+import EvilIcons from '@react-native-vector-icons/evil-icons';
+import Ionicons from '@react-native-vector-icons/ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useThemeStore } from '../theme/useThemeStore';
-import { generateItinerary } from '../services/api';
-import type { RootStackParamList, ThemeColors } from '../types/types';
-import EvilIcons from '@react-native-vector-icons/evil-icons';
-import { MOCK_TRIP_PLAN } from '../constant/sampledata';
-import SelectBudget from '../component/SelectBudget';
-import { Budget, BUDGET_OPTIONS, INTEREST_OPTIONS, TRAVEL_GROUP_OPTIONS, TravelGroup } from '../constant/constants';
-import Duration from '../component/Duration';
-import TravelGroupSelector from '../component/TravelGroupSelector';
-import InterestSelector from '../component/InterestSelector';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
 import DestinationLocation from '../component/DestinationLocation';
-import Ionicons from '@react-native-vector-icons/ionicons';
-
+import Duration from '../component/Duration';
+import InterestSelector from '../component/InterestSelector';
+import SelectBudget from '../component/SelectBudget';
+import SelectModel from '../component/SelectModel';
+import { SkeletonLoader } from '../component/Skeleton';
+import TravelGroupSelector from '../component/TravelGroupSelector';
+import { Budget, BUDGET_OPTIONS, INTEREST_OPTIONS, TRAVEL_GROUP_OPTIONS, TravelGroup } from '../constant/constants';
+import { MOCK_TRIP_PLAN } from '../constant/sampledata';
+import { generateItinerary } from '../services/api';
+import { useThemeStore } from '../theme/useThemeStore';
+import type { RootStackParamList, ThemeColors } from '../types/types';
 
 export const HomeScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -35,6 +36,8 @@ export const HomeScreen = () => {
   const [groupSize, setGroupSize] = useState<TravelGroup>("Couple");
   const [interests, setInterests] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [isSettingsVisible, setIsSettingsVisible] = useState(false);
 
   const toggleInterest = (interest: string) => {
     setInterests(prev => 
@@ -73,14 +76,23 @@ export const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      {loading && <SkeletonLoader/>}
+        <View style={styles.header}>
         <View>
           <Text style={styles.title}>Where to?</Text>
           <Text style={styles.subtitle}>Plan your perfect getaway.</Text>
         </View>
+        <View style={styles.headerBtns}>
+            <TouchableOpacity onPress={() => setIsSettingsVisible(true)} style={styles.themeBtn}>
+            <Ionicons name="settings-outline" size={24} color={colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Wishlist')} style={styles.themeBtn}>
+          <Ionicons name="heart-outline" size={24} color={colors.text} />
+          </TouchableOpacity>
         <TouchableOpacity onPress={toggleTheme} style={styles.themeBtn}>
           <Ionicons name={mode === 'dark' ? 'moon' : 'sunny'} size={24} color={colors.text} />
         </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -91,7 +103,6 @@ export const HomeScreen = () => {
         <InterestSelector  interests={interests} toggleInterest={toggleInterest} interestOptions={INTEREST_OPTIONS}/>
       </ScrollView>
 
-      {/* Floating Action Button */}
       <View style={styles.footer}>
         <TouchableOpacity 
           style={styles.fab} 
@@ -108,6 +119,7 @@ export const HomeScreen = () => {
           )}
         </TouchableOpacity>
       </View>
+      <SelectModel isSettingsVisible={isSettingsVisible} setIsSettingsVisible={setIsSettingsVisible} />
     </View>
   );
 };
@@ -116,6 +128,10 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+   headerBtns: {
+    flexDirection: 'row',
+    gap: 8,
   },
   header: {
     paddingTop: 60,
@@ -144,169 +160,6 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 100,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 20,
-    marginBottom: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-    marginBottom: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceHighlight,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    height: 56,
-  },
-  input: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 18,
-    fontWeight: '600',
-    color: colors.text,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  highlightText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  stepperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  stepperBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceHighlight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepperBar: {
-    flex: 1,
-    height: 6,
-    backgroundColor: colors.surfaceHighlight,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  stepperFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-  },
-  section: {
-    marginBottom: 32,
-  },
-  segmentContainer: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceHighlight,
-    borderRadius: 16,
-    padding: 4,
-    marginTop: 16,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  segmentBtnActive: {
-    backgroundColor: colors.surface,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  segmentText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  segmentTextActive: {
-    color: colors.text,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 16,
-  },
-  gridItem: {
-    width: '48%',
-    backgroundColor: colors.surface,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: colors.surface,
-    alignItems: 'flex-start',
-  },
-  gridItemActive: {
-    borderColor: colors.text,
-    backgroundColor: colors.surfaceHighlight,
-  },
-  gridIcon: {
-    fontSize: 24,
-    marginBottom: 8,
-  },
-  gridLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  gridLabelActive: {
-    color: colors.text,
-  },
-  chipContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 16,
-  },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 100,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipActive: {
-    backgroundColor: colors.text,
-    borderColor: colors.text,
-  },
-  chipText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  chipTextActive: {
-    color: colors.background,
-  },
   footer: {
     position: 'absolute',
     bottom: 0,
@@ -334,5 +187,7 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     fontWeight: '700',
     marginLeft: 8,
   },
+
+
 }); 
     

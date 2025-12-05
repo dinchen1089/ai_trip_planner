@@ -1,6 +1,8 @@
+import { useSettingsStore } from '../stores/useSettingStore';
 import { TripPlan } from './../types/types';
 import { OPENAI_API_KEY } from "./env";
 
+const default_model = "gpt-5-nano"
 export async function generateItinerary(
   destination: string,
   nights: number,
@@ -9,9 +11,19 @@ export async function generateItinerary(
   groupSize: string,
   interests: string[]
 ): Promise<TripPlan> {
+
+
+    // Access store directly (non-hook usage pattern for Zustand)
+  const { apiKey: storedKey, selectedModel } = useSettingsStore.getState();
+    const modelName = selectedModel || default_model;
+
+  
+  // Prioritize stored key, fallback to env if not present
+  const apiKey = storedKey || OPENAI_API_KEY; 
   const systemInstruction = `
     You are an expert travel planner called TripPlannerAI. 
-    Create a detailed, realistic day-by-day itinerary in JSON format.
+    Create a detailed, realistic day-by-day itinerary in JSON format. Just JSON Format 
+    which can be parsed into json using JSON.parse()
     
     Rules:
     1. Plan for exactly the number of nights specified.
@@ -56,7 +68,7 @@ export async function generateItinerary(
     Group Size: ${groupSize}
     Interests: ${interestString}
     
-    Generate the JSON itinerary.
+    Generate the JSON itinerary
   `;
 
   try {
@@ -64,10 +76,10 @@ export async function generateItinerary(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${OPENAI_API_KEY}`
+        Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
-        model: "gpt-5-nano",
+        model: modelName,
         messages: [
           { role: 'system', content: systemInstruction },
           { role: "user", content: prompt }
@@ -83,7 +95,9 @@ export async function generateItinerary(
     }
 
     const data = await resp.json();
+    console.log(data,"=============")
     const content = data?.choices?.[0]?.message?.content?.trim();
+    console.log(content,"=============")
 
     if (!content) {
       throw new Error("AI returned empty response. Try changing inputs.");

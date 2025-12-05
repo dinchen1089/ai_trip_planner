@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   View, 
   Text, 
@@ -8,27 +8,56 @@ import {
   StyleSheet, 
   Share,
   FlatList,
-  Dimensions
+  Dimensions,
+  Alert
 } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 import { EvilIcons } from "@react-native-vector-icons/evil-icons";
 
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { useThemeStore } from '../theme/useThemeStore';
-import { RootStackParamList, ThemeColors } from '../types/types';
+import { Activity, RootStackParamList, ThemeColors, TripPlan } from '../types/types';
 import Ionicons from '@react-native-vector-icons/ionicons';
+import { getActivityColor, getActivityIcon } from '../utils/activityIcon.helper';
+import { useWishList } from '../stores/useWishListStore';
 
 
 const { width } = Dimensions.get('window');
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'activity', label: 'Activities' },
+  { id: 'food', label: 'Food' },
+  { id: 'accommodation', label: 'Stays' },
+  { id: 'transport', label: 'Transport' },
+];
 
 export const ResultScreen = () => {
   const navigation = useNavigation();
   const route = useRoute<RouteProp<RootStackParamList, 'Result'>>();
   const { colors } = useThemeStore();
+  const { addToWishList, isTripSaved, loadWishList } = useWishList();
+
   const { plan } = route.params;
 
+    // Use local state to allow modifications (e.g. cost editing)
+  const [currentPlan, setCurrentPlan] = useState<TripPlan>(route.params.plan);
   const [activeDayIndex, setActiveDayIndex] = useState(0);
-  const activeDay = plan.days[activeDayIndex] || plan.days[0];
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [isSaved, setIsSaved] = useState(false);
+
+  const activeDay = currentPlan.days[activeDayIndex] || currentPlan.days[0];
+
+  useEffect(() => {
+    // Initial load check
+    loadWishList();
+  }, []);
+
+  useEffect(() => {
+    // Check if this specific plan is already saved
+    setIsSaved(isTripSaved(plan));
+  }, [plan, isTripSaved, loadWishList]); 
+
 
   const handleShare = async () => {
     try {
@@ -40,25 +69,51 @@ export const ResultScreen = () => {
     }
   };
 
-  const getActivityIcon = (type: string) => {
-    switch(type) {
-      case 'food': return 'fast-food';
-      case 'activity': return 'camera';
-      case 'transport': return 'bus';
-      case 'accommodation': return 'bed';
-      default: return 'location';
+    // Function to handle cost updates from ActivityDetailsScreen
+  const handleUpdateActivityCost = (newCost: number, dayIndex: number, activityIndex: number) => {
+    const newPlan = { ...currentPlan };
+    const newDays = [...newPlan.days];
+    const targetDay = { ...newDays[dayIndex] };
+    const newActivities = [...targetDay.activities];
+    const targetActivity = { ...newActivities[activityIndex] };
+
+    const oldCost = targetActivity.costEstimate;
+    const diff = newCost - oldCost;
+
+    targetActivity.costEstimate = newCost;
+    newActivities[activityIndex] = targetActivity;
+    targetDay.activities = newActivities;
+    
+    targetDay.dailyTotal = (targetDay.dailyTotal || 0) + diff;
+    newDays[dayIndex] = targetDay;
+    newPlan.days = newDays;
+
+    newPlan.totalCostEstimate = (newPlan.totalCostEstimate || 0) + diff;
+
+    setCurrentPlan(newPlan);
+  };
+
+  const handleSave = async () => {
+    if (isSaved) {
+      Alert.alert("Already Saved", "This trip is already in your wishlist.");
+      return;
+    }
+    
+    try {
+      await addToWishList(plan);
+      setIsSaved(true);
+      Alert.alert("Success", "Trip saved to wishlist!");
+    } catch (e) {
+      Alert.alert("Error", "Could not save trip.");
     }
   };
 
-  const getActivityColor = (type: string) => {
-    switch(type) {
-      case 'food': return '#F97316'; // Orange
-      case 'activity': return '#3B82F6'; // Blue
-      case 'transport': return '#64748B'; // Slate
-      case 'accommodation': return '#6366F1'; // Indigo
-      default: return colors.primary;
-    }
-  };
+  const filteredActivities = activeDay.activities.filter(activity => {
+    if (selectedFilter === 'all') return true;
+    return activity.type === selectedFilter;
+  });
+
+
 
   const styles = getStyles(colors);
   const scrollRef = useRef<ScrollView>(null);
@@ -68,7 +123,7 @@ export const ResultScreen = () => {
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <EvilIcons name="arrow-left" size={24} color={colors.text} />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerContent}>
           <Text style={styles.headerTitle}>{plan.destination}</Text>
@@ -76,9 +131,15 @@ export const ResultScreen = () => {
             {plan.days.length} Nights • {plan.currency} {plan.totalCostEstimate.toLocaleString()}
           </Text>
         </View>
+                <View style={styles.actionBtns}>
+           <TouchableOpacity onPress={handleSave} style={styles.backBtn}>
+            <Ionicons name={isSaved ? "heart" : "heart-outline"} size={24} color={isSaved ? colors.error : colors.text} />
+          </TouchableOpacity>
         <TouchableOpacity onPress={handleShare} style={styles.backBtn}>
           <EvilIcons name="share-google" size={24} color={colors.text} />
         </TouchableOpacity>
+        </View>
+
       </View>
 
       {/* Day Selector */}
@@ -106,10 +167,27 @@ export const ResultScreen = () => {
         />
       </View>
 
+   {/* Filter Chips */}
+      <View style={styles.filterContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterContent}>
+          {FILTERS.map((filter) => {
+            const isActive = selectedFilter === filter.id;
+            return (
+              <TouchableOpacity
+                key={filter.id}
+                onPress={() => setSelectedFilter(filter.id)}
+                style={[styles.filterChip, isActive && styles.filterChipActive]}
+              >
+                <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
+                  {filter.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
       {/* Content */}
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}
-      ref={scrollRef}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} ref ={scrollRef}>
         
         <View style={styles.daySummary}>
           <Text style={styles.dayTitle}>Day {activeDay.dayNumber}</Text>
@@ -117,61 +195,80 @@ export const ResultScreen = () => {
         </View>
 
         <View style={styles.timeline}>
-          {activeDay.activities.map((activity, index) => (
-            <Animated.View 
-              key={index} 
-              entering={FadeInRight.delay(index * 100).duration(400)}
-              style={styles.timelineItem}
-            >
-              {/* Left: Time */}
-              <View style={styles.timeColumn}>
-                <Text style={styles.timeText}>{activity.startTime}</Text>
-                <View style={[
-                  styles.line, 
-                  index === activeDay.activities.length - 1 && { backgroundColor: 'transparent' }
-                ]} />
-              </View>
+          {filteredActivities.length === 0 ? (
+             <View style={styles.emptyFilterState}>
+               <Text style={styles.emptyFilterText}>No activities found for this filter.</Text>
+             </View>
+          ) : (
+            filteredActivities.map((activity, index) => {
+      
+              const originalIndex = activeDay.activities.indexOf(activity);
 
-              {/* Right: Card */}
-              <View style={styles.cardContainer}>
-                <View style={styles.card}>
-                  <View style={[styles.cardHeader, { backgroundColor: getActivityColor(activity.type) + '15' }]}>
-                    <View style={styles.typeTag}>
-                       <Ionicons name={getActivityIcon(activity.type)} size={16} color={getActivityColor(activity.type)} />
-                       <Text style={[styles.typeText, { color: getActivityColor(activity.type) }]}>
-                         {activity.type}
-                       </Text>
-                    </View>
-                    <View style={styles.durationTag}>
-                      <Ionicons name="time" size={14} color={colors.text} />
-                      <Text style={styles.durationText}>{activity.duration}</Text>
+              return (
+                <Animated.View 
+                  key={`${activeDayIndex}-${activity.title}-${index}`} 
+                  entering={FadeInRight.delay(index * 100).duration(400)}
+                  style={styles.timelineItem}
+                >
+                  {/* Left: Time */}
+                  <View style={styles.timeColumn}>
+                    <Text style={styles.timeText}>{activity.startTime}</Text>
+                    <View style={[
+                      styles.line, 
+                      index === filteredActivities.length - 1 && { backgroundColor: 'transparent' }
+                    ]} />
+                  </View>
+
+                  {/* Right: Card */}
+                  <View style={styles.cardContainer}>
+                    <View style={styles.card}>
+                      <View style={[styles.cardHeader, { backgroundColor: getActivityColor(activity.type) + '15' }]}>
+                        <View style={styles.typeTag}>
+                          <Ionicons name={getActivityIcon(activity.type)} size={16} color={getActivityColor(activity.type)} />
+                          <Text style={[styles.typeText, { color: getActivityColor(activity.type) }]}>
+                            {activity.type}
+                          </Text>
+                        </View>
+                        <View style={styles.durationTag}>
+                          <Ionicons name="timer-outline" size={14} color={colors.text} />
+                          <Text style={styles.durationText}>{activity.duration}</Text>
+                        </View>
+                      </View>
+                      
+                      <View style={styles.cardBody}>
+                        <Text style={styles.cardTitle}>{activity.title}</Text>
+                        <Text style={styles.cardDesc} numberOfLines={3}>{activity.description}</Text>
+                        
+                        <View style={styles.cardFooter}>
+                          <Text style={styles.costText}>
+                            <Text style={{color: colors.success}}>{currentPlan.currency}</Text> {activity.costEstimate}
+                          </Text>
+                          <TouchableOpacity 
+                            onPress={() => navigation.navigate('ActivityDetails', { 
+                              activity, 
+                              currency: currentPlan.currency,
+                              dayIndex: activeDayIndex,
+                              activityIndex: originalIndex,
+                              onSave: handleUpdateActivityCost
+                            })}
+                          >
+                            <Text style={styles.detailsLink}>Details</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
                     </View>
                   </View>
-                  
-                  <View style={styles.cardBody}>
-                    <Text style={styles.cardTitle}>{activity.title}</Text>
-                    <Text style={styles.cardDesc} numberOfLines={3}>{activity.description}</Text>
-                    
-                    <View style={styles.cardFooter}>
-                      <Text style={styles.costText}>
-                        <Text style={{color: colors.success}}>{plan.currency}</Text> {activity.costEstimate}
-                      </Text>
-                      <TouchableOpacity>
-                        <Text style={styles.detailsLink}>Details</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </Animated.View>
-          ))}
+                </Animated.View>
+              );
+            })
+          )}
         </View>
       </ScrollView>
     </View>
   );
 };
 
-const getStyles = (colors: ThemeColors) => StyleSheet.create({
+const getStyles = (colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -191,6 +288,10 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.surfaceHighlight,
   },
+  actionBtns: {
+    flexDirection: 'row',
+    gap: 8,
+  },
   headerContent: {
     flex: 1,
     alignItems: 'center',
@@ -208,11 +309,12 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   tabContainer: {
     backgroundColor: colors.surface,
-    paddingBottom: 12,
+    paddingBottom: 4,
   },
   tabContent: {
     paddingHorizontal: 16,
     gap: 8,
+    paddingVertical: 8,
   },
   tab: {
     paddingHorizontal: 20,
@@ -221,7 +323,6 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
-    marginTop:10
   },
   tabActive: {
     backgroundColor: colors.text,
@@ -233,6 +334,31 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   tabTextActive: {
     color: colors.background,
+  },
+  filterContainer: {
+    backgroundColor: colors.surface,
+    paddingBottom: 12,
+  },
+  filterContent: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceHighlight,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+  },
+  filterText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  filterTextActive: {
+    color: '#FFF',
   },
   scrollContent: {
     padding: 24,
@@ -254,6 +380,15 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   timeline: {
     marginTop: 8,
+  },
+  emptyFilterState: {
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyFilterText: {
+    color: colors.textSecondary,
+    fontStyle: 'italic',
   },
   timelineItem: {
     flexDirection: 'row',
@@ -357,4 +492,7 @@ const getStyles = (colors: ThemeColors) => StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
+
+
+
 

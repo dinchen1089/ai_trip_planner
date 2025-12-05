@@ -27,7 +27,15 @@ export interface TripPlan {
 
 export type RootStackParamList = {
   Home: undefined;
-   Result: { plan: TripPlan };
+  Result: { plan: TripPlan };
+  Wishlist: undefined;
+  ActivityDetails: { 
+    activity: Activity; 
+    currency: string;
+    dayIndex: number;
+    activityIndex: number;
+    onSave: (newCost: number, dayIndex: number, activityIndex: number) => void;
+  };
 };
 
 export interface ThemeColors {
